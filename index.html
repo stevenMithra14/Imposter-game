@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find the Impostor</title>
+<style>
+/* ── GLOBAL ── */
+*{ box-sizing:border-box; margin:0; padding:0; }
+
+body{
+  font-family:'Segoe UI',sans-serif;
+  background-color: #1a0020;
+  background-image:
+    radial-gradient(ellipse 90% 70% at 0%   0%,  rgba(220,0,200,0.45)  0%, transparent 55%),
+    radial-gradient(ellipse 80% 65% at 100% 100%, rgba(180,0,160,0.40) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 50% at 50%  50%,  rgba(100,0,80,0.35)  0%, transparent 65%),
+    radial-gradient(ellipse 70% 60% at 100%  0%,  rgba(160,0,140,0.30) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 0%  100%,  rgba(200,0,180,0.30) 0%, transparent 55%),
+    linear-gradient(135deg, #280030 0%, #1e0028 25%, #240030 50%, #1a0022 75%, #200028 100%);
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:100vh;
+  padding:30px 0 60px;
+  position:relative;
+  overflow-x:hidden;
+}
+
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    radial-gradient(circle 1.5px at 20% 30%, rgba(255,180,255,0.35) 0%, transparent 100%),
+    radial-gradient(circle 1px  at 75% 15%, rgba(255,200,255,0.28)  0%, transparent 100%),
+    radial-gradient(circle 1.5px at 90% 50%, rgba(255,180,255,0.22) 0%, transparent 100%),
+    radial-gradient(circle 1px  at 40% 80%, rgba(255,200,255,0.28)  0%, transparent 100%),
+    radial-gradient(circle 2px  at 60% 60%, rgba(255,100,255,0.30)  0%, transparent 100%),
+    radial-gradient(circle 1px  at 10% 70%, rgba(255,180,255,0.22)  0%, transparent 100%),
+    radial-gradient(circle 1.5px at 50% 10%, rgba(255,200,255,0.28) 0%, transparent 100%),
+    radial-gradient(circle 1px  at 80% 85%, rgba(255,180,255,0.22)  0%, transparent 100%),
+    radial-gradient(circle 1px  at 30% 55%, rgba(255,150,255,0.18)  0%, transparent 100%),
+    radial-gradient(circle 2px  at 65% 35%, rgba(255,80,240,0.25)   0%, transparent 100%);
+}
+
+body::after {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 55% 45% at 4%  92%, rgba(240,0,210,0.25)  0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 96%  8%, rgba(210,0,190,0.22)  0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(150,0,130,0.15)  0%, transparent 60%);
+}
+
+.screen{ position:relative; z-index:1; width:380px; max-width:95%; }
+.hidden{ display:none !important; }
+
+/* ── TITLE ── */
+.title{ text-align:center; font-size:30px; margin-bottom:24px; font-weight:800; letter-spacing:-0.5px; }
+.title span{ color:#ff4040; text-shadow:0 0 20px rgba(255,64,64,0.4); }
+
+/* ── SETTINGS CARD ── */
+.settings-card{
+  background:rgba(30,0,40,0.88);
+  border:1px solid rgba(220,100,255,0.18);
+  border-radius:20px; overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,200,255,0.06);
+}
+.setting-item{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:17px 20px; border-bottom:1px solid rgba(255,255,255,0.06);
+  cursor:pointer; transition:background 0.15s;
+}
+.setting-item:last-child{ border-bottom:none; }
+.setting-item:hover{ background:rgba(220,0,200,0.08); }
+.left{ display:flex; align-items:center; gap:10px; font-size:15px; }
+.right{ display:flex; align-items:center; gap:6px; font-size:14px; opacity:0.7; }
+.arrow{ opacity:0.5; font-size:18px; }
+
+/* ── BUTTONS ── */
+.start-btn{
+  width:100%; margin-top:20px; padding:16px; border:none; border-radius:14px;
+  background:linear-gradient(135deg,#ff4040,#cc2020);
+  font-size:17px; font-weight:700; color:white; cursor:pointer;
+  transition:filter 0.2s, transform 0.1s;
+  box-shadow:0 4px 16px rgba(255,60,60,0.35); letter-spacing:0.3px;
+}
+.start-btn:hover{ filter:brightness(1.1); transform:translateY(-1px); }
+.start-btn:active{ transform:translateY(0); }
+
+.start-error{
+  margin-top:14px; background:rgba(255,59,59,0.12); border:1px solid rgba(255,59,59,0.35);
+  color:#ff8888; border-radius:10px; padding:10px 14px; font-size:13px; text-align:center;
+}
+
+/* ── TOP BAR ── */
+.top-bar{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.top-bar button{
+  background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px; color:white; font-size:18px; cursor:pointer;
+  padding:6px 12px; transition:background 0.15s;
+}
+.top-bar button:hover{ background:rgba(255,255,255,0.12); }
+.top-bar h2{ font-size:20px; font-weight:700; }
+.subtitle{ opacity:0.6; font-size:14px; margin-bottom:15px; line-height:1.5; }
+
+/* ── PLAYER LIST ── */
+.player-list{ list-style:none; padding:0; margin:0; }
+.player-list li{
+  background:rgba(30,0,40,0.88); border:1px solid rgba(220,100,255,0.12);
+  padding:14px 16px; margin-bottom:8px; border-radius:12px;
+  display:flex; justify-content:space-between; align-items:center; font-size:15px;
+}
+.delete-btn{ color:#ff4040; cursor:pointer; display:flex; opacity:0.7; transition:opacity 0.15s; }
+.delete-btn:hover{ opacity:1; }
+
+/* ── EDIT PLAYER ── (NEW - only addition) */
+.player-name-text{ flex:1; }
+.player-actions{ display:flex; align-items:center; gap:10px; }
+.edit-btn{ color:#cc00cc; cursor:pointer; display:flex; opacity:0.7; transition:opacity 0.15s; }
+.edit-btn:hover{ opacity:1; }
+.player-edit-input{
+  flex:1; padding:4px 10px; border:1px solid #cc00cc;
+  border-radius:8px; background:rgba(50,0,60,0.9); color:white; font-size:15px;
+  outline:none;
+}
+.save-btn{
+  background:linear-gradient(135deg,#cc00cc,#9900aa); border:none;
+  padding:5px 12px; border-radius:8px; color:white; cursor:pointer;
+  font-size:12px; font-weight:700; transition:filter 0.15s; white-space:nowrap;
+}
+.save-btn:hover{ filter:brightness(1.15); }
+.cancel-edit-btn{
+  background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+  padding:5px 10px; border-radius:8px; color:rgba(255,255,255,0.7); cursor:pointer;
+  font-size:12px; font-weight:600; transition:background 0.15s; white-space:nowrap;
+}
+.cancel-edit-btn:hover{ background:rgba(255,255,255,0.14); }
+
+/* ── ADD INPUT ── */
+.add-player{ display:flex; gap:10px; margin-bottom:4px; }
+.add-player input{
+  flex:1; padding:12px 14px; border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px; background:rgba(30,0,40,0.88); color:white; font-size:14px;
+  outline:none; transition:border-color 0.2s;
+}
+.add-player input:focus{ border-color:#cc00cc; }
+.add-player input::placeholder{ color:rgba(255,255,255,0.3); }
+.add-player button{
+  background:linear-gradient(135deg,#ff3b3b,#cc2020); border:none; padding:12px 18px;
+  border-radius:10px; color:white; cursor:pointer; font-weight:700; font-size:14px;
+  transition:filter 0.15s;
+}
+.add-player button:hover{ filter:brightness(1.1); }
+
+/* ── SWITCH ── */
+.switch{ position:relative; display:inline-block; width:42px; height:22px; flex-shrink:0; }
+.switch input{ opacity:0; width:0; height:0; }
+.slider{ position:absolute; top:0; left:0; right:0; bottom:0; background:#444; border-radius:22px; transition:background .3s; }
+.slider:before{ position:absolute; content:""; height:16px; width:16px; left:3px; bottom:3px; background:white; border-radius:50%; transition:.3s; }
+input:checked + .slider{ background:#cc00cc; }
+input:checked + .slider:before{ transform:translateX(20px); }
+
+/* ── CATEGORY LIST ── */
+#categoriesList{ margin-top:10px; overflow:hidden; }
+.category{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:17px 20px; border-bottom:1px solid rgba(255,255,255,0.05);
+  cursor:pointer; transition:background 0.15s; background:transparent; border-radius:0;
+}
+.category:last-child{ border-bottom:none; }
+.category:hover{ background:rgba(220,0,200,0.08); }
+.cat-left{ display:flex; align-items:center; gap:10px; font-size:15px; }
+.cat-right{ display:flex; align-items:center; gap:10px; font-size:13px; opacity:0.7; }
+
+/* ── CIRCLE ── */
+.circle{ width:18px; height:18px; border-radius:50%; border:2px solid #cc00cc; display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; flex-shrink:0; }
+.circle::after{ content:""; width:8px; height:8px; border-radius:50%; background:#cc00cc; transform:scale(0); transition:transform 0.2s ease; }
+.circle.active::after{ transform:scale(1); }
+
+/* ── TIME OPTIONS ── */
+#timeOptionsList{ margin-top:10px; }
+.time-option{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 16px; margin-bottom:8px;
+  background:rgba(30,0,40,0.88); border:1.5px solid transparent;
+  border-radius:14px; cursor:pointer; transition:border-color 0.2s, background 0.2s;
+}
+.time-option:hover{ background:rgba(40,0,55,0.9); }
+.time-option.active{ border-color:#cc00cc; background:rgba(40,0,55,0.9); }
+.time-option span{ font-size:15px; font-weight:500; }
+
+/* ── IMPOSTORS SCREEN ── */
+.impostor-section-label{ display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; margin:16px 0 10px; }
+.impostor-card{ background:rgba(30,0,40,0.88); border-radius:16px; padding:4px 16px; }
+.impostor-row{ display:flex; justify-content:space-between; align-items:center; padding:14px 0; }
+.impostor-row-label{ font-size:15px; font-weight:500; }
+.impostor-row-right{ display:flex; align-items:center; gap:8px; }
+.toggle-label{ font-size:14px; opacity:0.65; }
+.impostor-row-desc{ font-size:13px; opacity:0.55; padding-bottom:14px; line-height:1.5; }
+.impostor-counter-card{
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(15,0,20,0.85); border-radius:14px; padding:14px 20px;
+  margin:10px 0 6px; transition:opacity 0.3s;
+}
+.counter-btn{ background:none; border:none; cursor:pointer; color:rgba(255,255,255,0.35); display:flex; padding:0; }
+.counter-btn.active{ color:#cc00cc; }
+.counter-value{ font-size:17px; font-weight:600; }
+.impostor-hint{ font-size:13px; opacity:0.5; text-align:center; margin-bottom:10px; line-height:1.5; }
+.impostor-divider{ height:1px; background:rgba(255,255,255,0.07); margin:16px 0; }
+.impostor-divider-thin{ height:1px; background:rgba(255,255,255,0.05); margin:0; }
+.chaos-btn{
+  background:transparent; border:1.5px solid rgba(255,255,255,0.4);
+  border-radius:10px; color:white; padding:8px 14px; font-size:13px; font-weight:600;
+  cursor:pointer; white-space:nowrap; transition:border-color 0.15s, background 0.15s;
+}
+.chaos-btn:hover{ border-color:white; background:rgba(255,255,255,0.05); }
+#impostorsScreen{ padding-bottom:20px; }
+
+/* ── CUSTOM WORDS ── */
+.word-count-badge{ margin-left:auto; font-size:12px; background:rgba(200,0,200,0.15); color:#e080ff; border:1px solid rgba(200,0,200,0.35); border-radius:20px; padding:3px 10px; font-weight:600; }
+.custom-edit-badge{ font-size:12px; background:rgba(200,0,200,0.15); color:#e080ff; border:1px solid rgba(200,0,200,0.35); border-radius:20px; padding:4px 12px; font-weight:600; white-space:nowrap; }
+
+/* ── ROLE REVEAL ── */
+.reveal-card{
+  background:rgba(30,0,40,0.92); border:2px solid rgba(200,0,200,0.3);
+  border-radius:24px; padding:36px 24px 32px; text-align:center; cursor:pointer;
+  transition:border-color 0.2s, box-shadow 0.2s, background 0.2s; margin-top:10px;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  touch-action:none; position:relative; overflow:hidden; min-height:180px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+}
+.reveal-card:hover{ box-shadow:0 0 20px rgba(200,0,200,0.15); }
+.reveal-card.pressing{ border-color:#cc00cc; animation:pressRing 0.35s ease-out forwards; }
+@keyframes pressRing {
+  0%   { box-shadow:0 0 0 0   rgba(200,0,200,0.5); transform:scale(0.985); }
+  60%  { box-shadow:0 0 0 10px rgba(200,0,200,0.15); }
+  100% { box-shadow:0 0 0 18px rgba(200,0,200,0); transform:scale(0.985); }
+}
+.reveal-card::after{ content:''; position:absolute; bottom:0; left:0; height:3px; width:0%; background:linear-gradient(90deg,#cc00cc,#ff80ff); border-radius:0 0 24px 24px; transition:none; }
+.reveal-card.pressing::after{ width:100%; transition:width 0.35s linear; }
+.reveal-player-name{ font-size:26px; font-weight:800; margin:0; }
+.reveal-tap-hint{ font-size:13px; opacity:0.45; letter-spacing:0.5px; padding:8px 16px; background:rgba(255,255,255,0.05); border-radius:20px; display:inline-block; }
+#roleShownArea{ width:100%; }
+#roleHiddenArea{ width:100%; }
+.reveal-word{ font-size:32px; font-weight:900; margin-top:8px; white-space:pre-line; line-height:1.4; }
+
+/* ── NEXT BTN ── */
+.next-btn{
+  width:100%; margin-top:16px; padding:16px; border:none; border-radius:14px;
+  background:linear-gradient(135deg,#ff3b3b,#cc2020);
+  font-size:17px; font-weight:700; color:white; cursor:pointer;
+  transition:filter 0.15s, transform 0.1s;
+  box-shadow:0 4px 16px rgba(255,60,60,0.4); letter-spacing:0.3px;
+}
+.next-btn:hover{ filter:brightness(1.1); transform:translateY(-1px); }
+.next-btn:active{ transform:translateY(0); }
+
+/* ── MYSTERY WHEEL ── */
+.wheel-subtitle{ text-align:center; font-size:14px; opacity:0.65; margin:4px 0 16px; line-height:1.5; }
+.wheel-wrap{ display:flex; justify-content:center; align-items:center; margin:0 auto 4px; filter:drop-shadow(0 8px 24px rgba(200,0,200,0.35)); }
+#wheelCanvas{ border-radius:50%; max-width:100%; }
+.wheel-result{ text-align:center; font-size:18px; font-weight:800; min-height:28px; margin:8px 0 4px; color:#ff80ff; animation:fadeIn 0.3s ease; }
+
+/* ── TIMER ── */
+.timer-ring-wrap{ position:relative; width:160px; height:160px; margin:24px auto 20px; display:flex; align-items:center; justify-content:center; }
+.timer-text-center{ position:absolute; display:flex; flex-direction:column; align-items:center; }
+#timerDisplay{ font-size:36px; font-weight:800; line-height:1; }
+.timer-label{ font-size:11px; opacity:0.5; margin-top:2px; text-transform:uppercase; letter-spacing:1px; }
+.voting-hint{ text-align:center; opacity:0.6; font-size:15px; margin-bottom:20px; }
+
+/* ── IMPOSTOR REVEAL ── */
+.impostor-reveal-card{ background:rgba(30,0,40,0.92); border:2px solid #ff3b3b; border-radius:22px; padding:32px 24px; text-align:center; margin-top:10px; animation:fadeIn 0.3s ease; }
+.ir-label{ font-size:13px; opacity:0.55; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px; }
+.ir-name{ font-size:30px; font-weight:900; color:#ff4040; margin-bottom:18px; }
+.ir-word-label{ font-size:13px; opacity:0.5; margin-bottom:4px; }
+.ir-word{ font-size:26px; font-weight:800; color:#ff80ff; }
+.ir-question{ text-align:center; font-size:15px; opacity:0.7; margin:20px 0 12px; }
+.ir-btn-row{ display:flex; gap:10px; }
+.ir-btn{ flex:1; background:rgba(30,0,40,0.92); border:2px solid transparent; border-radius:16px; padding:18px 10px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; color:white; font-size:14px; font-weight:600; transition:all 0.2s; }
+.ir-btn-crew{ border-color:#cc00cc; }
+.ir-btn-imp{ border-color:#ff3b3b; }
+.ir-btn:hover{ transform:scale(1.03); }
+.ir-pts{ font-size:18px; font-weight:800; }
+.ir-btn-crew .ir-pts{ color:#ff80ff; }
+.ir-btn-imp .ir-pts{ color:#ff4040; }
+
+/* ── SCOREBOARD ── */
+.scoreboard-card{ background:rgba(30,0,40,0.92); border:1px solid rgba(200,0,200,0.18); border-radius:22px; padding:24px 20px; box-shadow:0 8px 30px rgba(0,0,0,0.4); margin-top:10px; }
+.sb-title{ font-size:20px; font-weight:800; text-align:center; margin-bottom:18px; }
+.scoreboard-row{ display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+.scoreboard-row:last-child{ border-bottom:none; }
+.sb-rank{ font-size:20px; width:30px; text-align:center; }
+.sb-name{ flex:1; font-size:16px; font-weight:600; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.sb-imp-tag{ font-size:10px; background:rgba(255,59,59,0.12); color:#ff6666; border:1px solid rgba(255,59,59,0.35); border-radius:10px; padding:2px 7px; font-weight:700; }
+.sb-pts{ font-size:16px; font-weight:800; color:#ff80ff; }
+.score-btn-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+.score-btn{ padding:16px 10px; border:none; border-radius:14px; font-size:16px; font-weight:700; color:white; cursor:pointer; transition:filter 0.2s, transform 0.1s; text-align:center; }
+.score-btn:hover{ filter:brightness(1.1); transform:translateY(-1px); }
+.score-btn:active{ transform:translateY(0); }
+.score-btn-play{ background:linear-gradient(135deg,#cc00cc,#9900aa); box-shadow:0 4px 14px rgba(200,0,200,0.3); }
+.score-btn-home{ background:linear-gradient(135deg,#ff3b3b,#cc2020); box-shadow:0 4px 14px rgba(255,60,60,0.3); }
+
+@keyframes fadeIn{ from{opacity:0;transform:scale(0.96)} to{opacity:1;transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<!-- ================= HOME SCREEN ================= -->
+<div class="screen" id="homeScreen">
+  <h1 class="title">Find the <span>IMPOSTOR</span></h1>
+  <div class="settings-card">
+    <div class="setting-item" onclick="openPlayers()">
+      <div class="left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Players
+      </div>
+      <div class="right"><span id="playerCount">0</span><span class="arrow">›</span></div>
+    </div>
+    <div class="setting-item" onclick="openCategories()">
+      <div class="left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Categories
+      </div>
+      <div class="right"><span id="selectedCategoriesLabel">None</span><span class="arrow">›</span></div>
+    </div>
+    <div class="setting-item" onclick="openImpostors()">
+      <div class="left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Impostors
+      </div>
+      <div class="right"><span id="impostorCount">1</span><span class="arrow">›</span></div>
+    </div>
+    <div class="setting-item" onclick="openTimeLimit()">
+      <div class="left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Time limit
+      </div>
+      <div class="right"><span id="timeLimitLabel">No limit</span><span class="arrow">›</span></div>
+    </div>
+    <div class="setting-item">
+      <div class="left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+        Competition mode
+      </div>
+      <label class="switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="competitionToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+  <div id="startError" class="start-error hidden"></div>
+  <button class="start-btn" onclick="startGame()">Start Game</button>
+</div>
+
+<!-- ================= PLAYERS SCREEN ================= -->
+<div class="screen hidden" id="playersScreen">
+  <div class="top-bar">
+    <button onclick="goHome()">←</button>
+    <h2>Participants</h2>
+  </div>
+  <p class="subtitle">Manage the players: add or remove players before starting.</p>
+  <div class="add-player">
+    <input type="text" id="playerName" placeholder="Player name" onkeydown="if(event.key==='Enter')addPlayer()">
+    <button onclick="addPlayer()">Add</button>
+  </div>
+  <ul id="playerList" class="player-list" style="margin-top:12px;"></ul>
+</div>
+
+<!-- ================= CATEGORIES SCREEN ================= -->
+<div class="screen hidden" id="categoriesScreen">
+  <div class="top-bar">
+    <button onclick="closeCategories()">←</button>
+    <h2>Categories</h2>
+  </div>
+  <p class="subtitle">Select the word categories you want to play with.</p>
+  <div class="settings-card" id="categoriesList"></div>
+</div>
+
+<!-- ================= CUSTOM WORDS SCREEN ================= -->
+<div class="screen hidden" id="customWordsScreen">
+  <div class="top-bar">
+    <button onclick="closeCustomWords()">←</button>
+    <h2>Custom Words</h2>
+    <span class="word-count-badge" id="customWordCount">0 words</span>
+  </div>
+  <p class="subtitle">Add your own words to use in the game.</p>
+  <ul id="customWordList" class="player-list"></ul>
+  <div class="add-player">
+    <input type="text" id="customWordInput" placeholder="Enter a word..." onkeydown="if(event.key==='Enter')addCustomWord()">
+    <button onclick="addCustomWord()">Add</button>
+  </div>
+</div>
+
+<!-- ================= IMPOSTORS SCREEN ================= -->
+<div class="screen hidden" id="impostorsScreen">
+  <div class="top-bar">
+    <button onclick="closeImpostors()">←</button>
+    <h2>Impostors</h2>
+  </div>
+  <div class="impostor-section-label">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cc00cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Quantity</span>
+  </div>
+  <div class="impostor-card">
+    <div class="impostor-row">
+      <span class="impostor-row-label">Random number</span>
+      <div class="impostor-row-right">
+        <span class="toggle-label" id="randomLabel">No</span>
+        <label class="switch"><input type="checkbox" id="randomToggle" onchange="toggleRandom()"><span class="slider"></span></label>
+      </div>
+    </div>
+  </div>
+  <div class="impostor-counter-card" id="counterCard">
+    <button class="counter-btn" onclick="changeImpostors(-1)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    </button>
+    <span class="counter-value"><span id="impostorCountDisplay">1</span> Impostor<span id="impostorPlural"></span></span>
+    <button class="counter-btn active" onclick="changeImpostors(1)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cc00cc" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    </button>
+  </div>
+  <p class="impostor-hint" id="impostorHint"></p>
+  <div class="impostor-divider"></div>
+  <div class="impostor-section-label">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cc00cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    <span>Hints &amp; Extras</span>
+  </div>
+  <div class="impostor-card">
+    <div class="impostor-row">
+      <span class="impostor-row-label">Initial word (hint)</span>
+      <div class="impostor-row-right">
+        <span class="toggle-label" id="hintLabel">No</span>
+        <label class="switch"><input type="checkbox" id="hintToggle" onchange="updateLabel('hintToggle','hintLabel')"><span class="slider"></span></label>
+      </div>
+    </div>
+    <p class="impostor-row-desc">Impostors will receive a word (hint) to start their turn and blend in better.</p>
+    <div class="impostor-divider-thin"></div>
+    <div class="impostor-row">
+      <span class="impostor-row-label">Show category</span>
+      <div class="impostor-row-right">
+        <span class="toggle-label" id="categoryLabel">No</span>
+        <label class="switch"><input type="checkbox" id="categoryToggle" onchange="updateLabel('categoryToggle','categoryLabel')"><span class="slider"></span></label>
+      </div>
+    </div>
+    <p class="impostor-row-desc">Impostors will see the category to try to guess the word.</p>
+    <div class="impostor-divider-thin"></div>
+    <div class="impostor-row">
+      <span class="impostor-row-label">Chaos Mode</span>
+      <button class="chaos-btn">Activate for free</button>
+    </div>
+    <p class="impostor-row-desc">Total chaos! Impostors receive a different word and will believe they are not impostors.</p>
+  </div>
+  <div class="impostor-divider"></div>
+</div>
+
+<!-- ================= TIME LIMIT SCREEN ================= -->
+<div class="screen hidden" id="timeLimitScreen">
+  <div class="top-bar">
+    <button onclick="closeTimeLimit()">←</button>
+    <h2>Time Limit</h2>
+  </div>
+  <p class="subtitle">Choose how long players have to discuss.</p>
+  <div id="timeOptionsList"></div>
+</div>
+
+<!-- ================= GAME SCREEN ================= -->
+<div class="screen hidden" id="gameScreen">
+  <div class="top-bar">
+    <button onclick="endGame()">←</button>
+    <h2 id="gameTitle"></h2>
+  </div>
+
+  <!-- ROLE REVEAL -->
+  <div id="revealView">
+    <div class="reveal-card" id="revealCard">
+      <p class="reveal-player-name" id="revealPlayerName"></p>
+      <div id="roleHiddenArea">
+        <p class="reveal-tap-hint">Hold to reveal your word</p>
+      </div>
+      <div id="roleShownArea" class="hidden">
+        <p class="reveal-word" id="roleWord"></p>
+      </div>
+    </div>
+    <button class="next-btn" id="revealNextBtn">Next Player →</button>
+  </div>
+
+  <!-- MYSTERY WHEEL -->
+  <div id="mysteryWheelView" class="hidden">
+    <p class="wheel-subtitle">Tap the wheel to spin!</p>
+    <div class="wheel-wrap" style="cursor:pointer;" onclick="triggerWheelSpin()">
+      <canvas id="wheelCanvas" width="320" height="320"></canvas>
+    </div>
+    <p class="wheel-result" id="wheelResultText"></p>
+    <button class="start-btn hidden" id="continueDiscussionBtn" onclick="continueToDiscussion()" style="background:#26de81;margin-top:10px;">Continue to Discussion 🗣</button>
+  </div>
+
+  <!-- DISCUSSION -->
+  <div id="discussionView" class="hidden">
+    <div id="timerWrap" class="timer-ring-wrap">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(200,0,200,0.2)" stroke-width="12"/>
+        <circle id="timerArc" cx="80" cy="80" r="70" fill="none" stroke="#cc00cc"
+          stroke-width="12" stroke-linecap="round"
+          stroke-dasharray="439.8" stroke-dashoffset="0"
+          transform="rotate(-90 80 80)"/>
+      </svg>
+      <div class="timer-text-center">
+        <span id="timerDisplay">0</span>
+        <span class="timer-label">seconds</span>
+      </div>
+    </div>
+    <p class="voting-hint">Discuss and vote who the impostor is!</p>
+    <button class="start-btn" onclick="revealImpostor()" style="background:linear-gradient(135deg,#cc00cc,#9900aa);">Reveal Impostor 🕵️</button>
+  </div>
+
+  <!-- IMPOSTOR REVEAL -->
+  <div id="impostorRevealView" class="hidden">
+    <div class="impostor-reveal-card">
+      <p class="ir-label">🕵️ The Impostor was...</p>
+      <p class="ir-name" id="impostorNames"></p>
+      <p class="ir-word-label">The secret word was</p>
+      <p class="ir-word" id="revealedWord"></p>
+    </div>
+    <p class="ir-question">Who won this round?</p>
+    <div class="ir-btn-row">
+      <button class="ir-btn ir-btn-crew" onclick="awardPoints('crew')">
+        <span>👥 Crew Found It</span>
+        <span class="ir-pts">+100 pts</span>
+      </button>
+      <button class="ir-btn ir-btn-imp" onclick="awardPoints('impostor')">
+        <span>🕵️ Impostor Won</span>
+        <span class="ir-pts">+200 pts</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div id="scoreboardView" class="hidden">
+    <div class="scoreboard-card">
+      <p class="sb-title">🏆 Scoreboard</p>
+      <div id="scoreboardList"></div>
+    </div>
+    <div class="score-btn-row">
+      <button class="score-btn score-btn-play" onclick="playAgain()">Play Again 🔄</button>
+      <button class="score-btn score-btn-home" onclick="endGame()">Home 🏠</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FIND THE IMPOSTOR — script.js  (updated)
+   ============================================================ */
+
+let players            = []
+let selectedCategories = []
+let impostorCount      = 1
+let randomImpostors    = false
+let customWords        = []
+let selectedTimeLimit  = 0
+let timerInterval      = null
+let gameRoles          = []
+let revealIndex        = 0
+let revealShown        = false
+let secretWord         = ""
+let scores             = {}
+
+/* ── SCREENS ── */
+function showOnly(id) {
+  ["homeScreen","playersScreen","categoriesScreen","customWordsScreen",
+   "impostorsScreen","timeLimitScreen","gameScreen"].forEach(s =>
+    document.getElementById(s).classList.toggle("hidden", s !== id))
+}
+
+function showGameSubview(id) {
+  ["revealView","discussionView","mysteryWheelView","impostorRevealView","scoreboardView"].forEach(v =>
+    document.getElementById(v).classList.toggle("hidden", v !== id))
+}
+
+function goHome() {
+  clearInterval(timerInterval)
+  showOnly("homeScreen")
+  updatePlayerCount()
+}
+
+/* ── PLAYERS ── */
+function openPlayers() { showOnly("playersScreen") }
+
+function addPlayer() {
+  let name = document.getElementById("playerName").value.trim()
+  if (!name) return
+  if (!scores[name]) scores[name] = 0
+  players.push(name)
+  document.getElementById("playerName").value = ""
+  renderPlayers()
+  let list = document.getElementById("playerList")
+  list.scrollTop = list.scrollHeight
+}
+
+/* ── RENDER PLAYERS — with Edit & Save ── */
+function renderPlayers() {
+  let list = document.getElementById("playerList")
+  list.innerHTML = ""
+  players.forEach((p, i) => {
+    let li = document.createElement("li")
+    li.id = "player-li-" + i
+    li.innerHTML = `
+      <span class="player-name-text" id="player-name-${i}">${p}</span>
+      <div class="player-actions">
+        <span class="edit-btn" onclick="startEditPlayer(${i})" id="edit-btn-${i}" title="Edit name">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </span>
+        <span class="delete-btn" onclick="deletePlayer(${i})" id="delete-btn-${i}" title="Remove player">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </span>
+      </div>`
+    list.appendChild(li)
+  })
+}
+
+function startEditPlayer(i) {
+  let li = document.getElementById("player-li-" + i)
+  let currentName = players[i]
+  li.innerHTML = `
+    <input class="player-edit-input" id="edit-input-${i}" type="text" value="${currentName}"
+      onkeydown="if(event.key==='Enter')saveEditPlayer(${i}); if(event.key==='Escape')cancelEditPlayer(${i})">
+    <div class="player-actions">
+      <button class="save-btn" onclick="saveEditPlayer(${i})">Save</button>
+      <button class="cancel-edit-btn" onclick="cancelEditPlayer(${i})">✕</button>
+    </div>`
+  let inp = document.getElementById("edit-input-" + i)
+  inp.focus()
+  inp.select()
+}
+
+function saveEditPlayer(i) {
+  let inp = document.getElementById("edit-input-" + i)
+  let newName = inp ? inp.value.trim() : ""
+  if (!newName) return
+  let oldName = players[i]
+  // Transfer score from old name to new name
+  if (scores[oldName] !== undefined) {
+    scores[newName] = scores[oldName]
+    if (oldName !== newName) delete scores[oldName]
+  } else {
+    scores[newName] = 0
+  }
+  players[i] = newName
+  renderPlayers()
+}
+
+function cancelEditPlayer(i) {
+  renderPlayers()
+}
+
+function deletePlayer(i) {
+  delete scores[players[i]]
+  players.splice(i, 1)
+  renderPlayers()
+}
+
+function updatePlayerCount() {
+  document.getElementById("playerCount").innerText = players.length
+}
+
+/* ── CATEGORIES ── */
+function openCategories() { showOnly("categoriesScreen"); renderCategories() }
+
+function closeCategories() {
+  goHome()
+  let label = selectedCategories.length ? selectedCategories.join(", ") : "None"
+  if (label.length > 22) label = label.slice(0,20) + "…"
+  document.getElementById("selectedCategoriesLabel").innerText = label
+}
+
+/* ── CUSTOM WORDS ── */
+function openCustomWords() { showOnly("customWordsScreen"); renderCustomWords() }
+function closeCustomWords() { showOnly("categoriesScreen"); renderCategories() }
+
+function addCustomWord() {
+  let input = document.getElementById("customWordInput")
+  let word = input.value.trim()
+  if (!word) return
+  customWords.push(word)
+  input.value = ""
+  renderCustomWords()
+}
+
+function deleteCustomWord(i) { customWords.splice(i,1); renderCustomWords() }
+
+function renderCustomWords() {
+  let list = document.getElementById("customWordList")
+  list.innerHTML = ""
+  customWords.forEach((w,i) => {
+    let li = document.createElement("li")
+    li.innerHTML = `${w}
+      <span class="delete-btn" onclick="deleteCustomWord(${i})">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </span>`
+    list.appendChild(li)
+  })
+  document.getElementById("customWordCount").innerText =
+    customWords.length + " word" + (customWords.length !== 1 ? "s" : "")
+}
+
+/* ── TIME LIMIT ── */
+const timeOptions = [
+  { label:"No limit", seconds:0 },
+  { label:"1 min",    seconds:60  },
+  { label:"2 mins",   seconds:120 },
+  { label:"3 mins",   seconds:180 },
+  { label:"4 mins",   seconds:240 },
+  { label:"5 mins",   seconds:300 },
+  { label:"6 mins",   seconds:360 },
+  { label:"7 mins",   seconds:420 },
+  { label:"8 mins",   seconds:480 },
+  { label:"9 mins",   seconds:540 },
+  { label:"10 mins",  seconds:600 }
+]
+
+function openTimeLimit() { showOnly("timeLimitScreen"); renderTimeOptions() }
+
+function closeTimeLimit() {
+  goHome()
+  let opt = timeOptions.find(o => o.seconds === selectedTimeLimit)
+  document.getElementById("timeLimitLabel").innerText = opt ? opt.label : "No limit"
+}
+
+function renderTimeOptions() {
+  let container = document.getElementById("timeOptionsList")
+  container.innerHTML = ""
+  timeOptions.forEach(opt => {
+    let div = document.createElement("div")
+    div.className = "time-option" + (opt.seconds === selectedTimeLimit ? " active" : "")
+    div.innerHTML = `<span>${opt.label}</span>
+      <div class="circle ${opt.seconds === selectedTimeLimit ? "active" : ""}"></div>`
+    div.onclick = () => { selectedTimeLimit = opt.seconds; renderTimeOptions() }
+    container.appendChild(div)
+  })
+}
+
+/* ── IMPOSTORS ── */
+function openImpostors() { showOnly("impostorsScreen"); updateImpostorUI() }
+
+function closeImpostors() {
+  goHome()
+  document.getElementById("impostorCount").innerText = randomImpostors ? "Random" : impostorCount
+}
+
+function changeImpostors(delta) {
+  let max = Math.max(1, players.length - 1) || 7
+  impostorCount = Math.min(max, Math.max(1, impostorCount + delta))
+  updateImpostorUI()
+}
+
+function toggleRandom() {
+  randomImpostors = document.getElementById("randomToggle").checked
+  document.getElementById("randomLabel").innerText = randomImpostors ? "Yes" : "No"
+  document.getElementById("counterCard").style.opacity       = randomImpostors ? "0.4" : "1"
+  document.getElementById("counterCard").style.pointerEvents = randomImpostors ? "none" : "auto"
+  updateImpostorUI()
+}
+
+function updateLabel(tid, lid) {
+  document.getElementById(lid).innerText = document.getElementById(tid).checked ? "Yes" : "No"
+}
+
+function updateImpostorUI() {
+  document.getElementById("impostorCountDisplay").innerText = impostorCount
+  document.getElementById("impostorPlural").innerText = impostorCount > 1 ? "s" : ""
+  let pc = players.length
+  document.getElementById("impostorHint").innerText = pc >= 2
+    ? `With ${pc} participants, recommended is ${Math.max(1,Math.floor(pc/4))} and max is ${pc-1}`
+    : "Add participants to see recommendations"
+}
+
+/* ── CATEGORY DATA ── */
+const categoryIcons = {
+  "Custom Words":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
+  Animals:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4c0 1.5-.8 2.8-2 3.5V11h2a2 2 0 0 1 2 2v1a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5v-1a2 2 0 0 1 2-2h2V9.5C8.8 8.8 8 7.5 8 6a4 4 0 0 1 4-4z"/></svg>`,
+  Nature:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12"/><path d="M5 12C5 7 8 3 12 3s7 4 7 9c0 3-1.5 5.5-4 7"/><path d="M5 16c0-2.5 3-5 7-5"/></svg>`,
+  "Everyday objects":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  "Food & Drinks":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`,
+  "Countries and cities":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  Sports:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 7v7"/><path d="M8 21l4-7 4 7"/><path d="M7 13h10"/></svg>`,
+  "Only Cricket":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l7-7"/><path d="M10.5 10.5l3-3 3.5 3.5-3 3z"/><path d="M14 7l3 3"/><circle cx="19" cy="5" r="2"/></svg>`,
+  Professions:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>`,
+  "TV Shows & Movies":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>`,
+  Superheroes:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  "Only Anime":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  "Internet Trends":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  Videogames:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="17" cy="13" r="1"/><path d="M17.3 4H6.7C4.1 4 2 6.1 2 8.7v6.6C2 17.9 4.1 20 6.7 20h10.6c2.6 0 4.7-2.1 4.7-4.7V8.7C22 6.1 19.9 4 17.3 4z"/></svg>`,
+  Celebrations:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-8 16"/><path d="M4 4l8 16"/><path d="M4 4h16"/><path d="M8 12h8"/></svg>`,
+  Christmas:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+  "Famous People":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  "Brands & Companies":`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  Music:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  Emotions:`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`
+}
+
+const categoryWords = {
+  Animals:["Dog","Cat","Elephant","Lion","Tiger","Giraffe","Zebra","Penguin","Dolphin","Shark","Eagle","Owl","Rabbit","Fox","Wolf","Bear","Gorilla","Cheetah","Crocodile","Kangaroo","Koala","Panda","Parrot","Flamingo","Peacock","Turtle","Frog","Butterfly","Bee","Ant","Spider","Scorpion","Jellyfish","Octopus","Whale","Horse","Cow","Pig","Chicken","Duck","Goat","Sheep","Camel","Deer","Moose"],
+  Nature:["Mountain","River","Forest","Desert","Ocean","Volcano","Waterfall","Valley","Canyon","Glacier","Rainforest","Swamp","Island","Cliff","Cave","Meadow","Lagoon","Reef","Tundra","Savanna","Tide","Aurora","Fog","Rainbow","Tornado","Earthquake","Tsunami","Monsoon","Blizzard","Drought","Avalanche"],
+  "Everyday objects":["Chair","Table","Lamp","Mirror","Clock","Pillow","Blanket","Towel","Soap","Toothbrush","Comb","Scissors","Pen","Notebook","Bag","Wallet","Keys","Phone","Charger","Headphones","Remote","Television","Fan","Fridge","Microwave","Oven","Plate","Cup","Fork","Knife","Spoon","Bottle","Jar","Box","Rope","Tape","Hammer","Nail","Brush","Bucket","Broom","Ladder","Lock","Umbrella","Calendar","Stapler","Calculator","Ruler","Eraser","Glue"],
+  "Food & Drinks":["Pizza","Burger","Sushi","Pasta","Tacos","Sandwich","Salad","Soup","Steak","Fried Chicken","Pancakes","Waffles","Ice Cream","Chocolate","Cake","Cookie","Donut","Bread","Cheese","Egg","Bacon","Hot Dog","Noodles","Rice","Curry","Smoothie","Coffee","Tea","Juice","Milkshake","Lemonade","Beer"],
+  "Countries and cities":["France","Japan","Brazil","Australia","India","Canada","Germany","Italy","Spain","Mexico","Egypt","Russia","China","Argentina","Nigeria","South Africa","Turkey","Thailand","Greece","Portugal","New York","London","Paris","Tokyo","Dubai","Sydney","Rome","Barcelona","Amsterdam","Berlin","Mumbai","Cairo","Toronto","Seoul","Singapore","Los Angeles","Chicago","Rio de Janeiro","Cape Town","Istanbul","Vienna"],
+  Sports:["Football","Basketball","Tennis","Swimming","Boxing","Cycling","Golf","Baseball","Volleyball","Rugby","Cricket","Table Tennis","Badminton","Skiing","Surfing","Gymnastics","Archery","Fencing","Wrestling","Karate","Judo","Athletics","Rowing","Sailing","Skateboarding","Horse Riding","Ice Hockey","Handball","Weightlifting","Triathlon","Darts"],
+  "Only Cricket":["Virat Kohli","Rohit Sharma","MS Dhoni","Sachin Tendulkar","Sourav Ganguly","Rahul Dravid","Ben Stokes","Joe Root","Steve Smith","David Warner","Kane Williamson","Babar Azam","Shaheen Afridi","Pat Cummins","Mitchell Starc","Jasprit Bumrah","Hardik Pandya","KL Rahul","Shubman Gill","Rishabh Pant","Ravindra Jadeja","R Ashwin","James Anderson","Stuart Broad","AB de Villiers","Hashim Amla","Faf du Plessis","Lasith Malinga","Kumar Sangakkara","Mahela Jayawardene","Shakib Al Hasan","Tamim Iqbal","Rashid Khan"],
+  Professions:["Doctor","Teacher","Engineer","Lawyer","Chef","Pilot","Nurse","Architect","Dentist","Pharmacist","Firefighter","Police Officer","Soldier","Judge","Journalist","Photographer","Painter","Musician","Actor","Writer","Scientist","Astronaut","Farmer","Mechanic","Plumber","Electrician","Carpenter","Tailor","Barber","Librarian","Accountant","Economist","Psychologist","Veterinarian"],
+  "TV Shows & Movies":["Breaking Bad","Game of Thrones","Stranger Things","The Office","Friends","The Witcher","Money Heist","Squid Game","Dark","Narcos","Sherlock","Peaky Blinders","Black Mirror","Chernobyl","The Crown","Prison Break","Lost","The Mandalorian","Avatar","Inception","Interstellar","The Dark Knight","Joker","Parasite","Titanic","Avengers","Spider-Man","Iron Man","Thor","Gladiator","Matrix","Forrest Gump","Pulp Fiction","The Godfather","Schindlers List"],
+  Superheroes:["Superman","Batman","Spider-Man","Iron Man","Thor","Captain America","Wonder Woman","Hulk","Black Widow","Hawkeye","Flash","Green Lantern","Aquaman","Cyborg","Ant-Man","Black Panther","Doctor Strange","Scarlet Witch","Wolverine","Deadpool","Storm","Cyclops","Jean Grey","Magneto","Professor X","Daredevil","Luke Cage","Jessica Jones","Punisher","Shazam","Green Arrow","Nightwing"],
+  "Only Anime":["Naruto","Goku","Luffy","Ichigo","Eren","Levi","Mikasa","Sasuke","Kakashi","Itachi","Hinata","Sakura","Vegeta","Piccolo","Gohan","Saitama","Genos","All Might","Deku","Todoroki","Bakugo","Killua","Gon","Kurapika","Leorio","Light","Ryuk","Edward","Alphonse","Roy","Riza","Rem","Ram","Emilia","Subaru","Zero Two"],
+  "Internet Trends":["Meme","Viral","TikTok","Reel","Tweet","Hashtag","Influencer","Streamer","Podcast","NFT","Crypto","AI","Chatbot","Filter","Challenge","Prank","Unboxing","Reaction","ASMR","Vlog","Clickbait","Cancel Culture","Deepfake","Algorithm","Trending","Selfie","Boomerang","Story","Live Stream","Collab","Giveaway","Roast","Flex","Cap","No Cap","Bussin","Slay","Lit","Vibe","Ghosting","Simp","Ratio"],
+  Videogames:["Minecraft","Fortnite","GTA V","The Witcher 3","Cyberpunk 2077","Elden Ring","Red Dead Redemption","God of War","Zelda","Mario","Pokemon","Call of Duty","FIFA","Halo","Doom","Resident Evil","Dark Souls","Bloodborne","Sekiro","Hollow Knight","Celeste","Among Us","Fall Guys","Valorant","League of Legends","Dota 2","Counter-Strike","Overwatch","Apex Legends","Rocket League","Terraria","Stardew Valley","The Sims","Diablo","World of Warcraft","Final Fantasy","Metal Gear","Sonic","Pac-Man","Tetris","Pong"],
+  Celebrations:["Birthday","Wedding","Christmas","Halloween","New Year","Easter","Thanksgiving","Valentines Day","Carnival","Diwali","Holi","Eid","Hanukkah","Mardi Gras","Bonfire Night","St Patricks Day","Pride","Mothers Day","Fathers Day","Graduation","Baby Shower","Anniversary","Quinceanera","Bar Mitzvah","Oktoberfest"],
+  Christmas:["Santa Claus","Reindeer","Snowman","Christmas Tree","Ornament","Star","Angel","Gift","Stocking","Fireplace","Candy Cane","Gingerbread","Mistletoe","Holly","Wreath","Bell","Elf","Sleigh","Chimney","Eggnog","Mulled Wine","Snowflake","Nutcracker","Advent","Nativity","Carol","Tinsel","Lights","Ribbon","Bow","Scarf","Mittens","Hot Cocoa","Cookie","Snowball","Ice Skating","Ski","Blizzard","Polar Bear","Penguin","North Pole","Mrs Claus"],
+  "Famous People":["Einstein","Newton","Darwin","Tesla","Edison","Curie","Hawking","Shakespeare","Beethoven","Mozart","Da Vinci","Michelangelo","Napoleon","Cleopatra","Caesar","Lincoln","Gandhi","Mandela","Churchill","Roosevelt","Obama","Elon Musk","Bill Gates","Steve Jobs","Oprah","Beyonce","Elvis","Michael Jackson","Madonna","Bob Marley"],
+  "Brands & Companies":["Apple","Google","Nike","Amazon","Tesla","Microsoft","Samsung","Sony","McDonalds","Coca-Cola","Pepsi","Adidas","Ferrari","BMW","Mercedes","Toyota","IKEA","Netflix","Disney","YouTube","Instagram","Facebook","Twitter","Spotify","Airbnb","Uber","PayPal","Visa","LEGO","Rolex","Gucci","Louis Vuitton","Chanel","Zara","H&M","Starbucks"],
+  Music:["Shape of You","Despacito","Rockstar","God's Plan","Havana","One Dance","Work","Closer","Sorry","Love Yourself","Stressed Out","Bad and Boujee","HUMBLE","Mask Off","XO Tour Llif3","Look What You Made Me Do","Perfect","Bodak Yellow","Bad Guy","Old Town Road","Sunflower","Senorita","7 Rings","Thank U Next","Without Me","Lucid Dreams","Happier","Shallow","In My Feelings","Nice For What","Mo Bamba","Psycho","Boo'd Up","Better Now","Unforgettable"],
+  Emotions:["Happy","Sad","Angry","Scared","Surprised","Disgusted","Excited","Nervous","Proud","Ashamed","Jealous","Lonely","Bored","Confused","Hopeful","Grateful","Frustrated","Calm","Anxious","Relieved","Guilty","Curious"]
+}
+
+let categories = [
+  { name:"Custom Words",          words:0,  custom:true },
+  { name:"Animals",               words:45 },
+  { name:"Nature",                words:31 },
+  { name:"Everyday objects",      words:50 },
+  { name:"Food & Drinks",         words:32 },
+  { name:"Countries and cities",  words:41 },
+  { name:"Sports",                words:31 },
+  { name:"Only Cricket",          words:33 },
+  { name:"Professions",           words:34 },
+  { name:"TV Shows & Movies",     words:35 },
+  { name:"Superheroes",           words:32 },
+  { name:"Only Anime",            words:36 },
+  { name:"Internet Trends",       words:42 },
+  { name:"Videogames",            words:42 },
+  { name:"Celebrations",          words:25 },
+  { name:"Christmas",             words:42 },
+  { name:"Famous People",         words:30 },
+  { name:"Brands & Companies",    words:36 },
+  { name:"Music",                 words:35 },
+  { name:"Emotions",              words:22 }
+]
+
+function renderCategories() {
+  let container = document.getElementById("categoriesList")
+  container.innerHTML = ""
+  categories.forEach(cat => {
+    let selected = selectedCategories.includes(cat.name)
+    let div = document.createElement("div")
+    div.className = "category"
+    let wordLabel = cat.custom
+      ? customWords.length + " word" + (customWords.length !== 1 ? "s" : "")
+      : cat.words + " words"
+    let rightContent = cat.custom
+      ? `<span class="custom-edit-badge">Edit ✏</span>`
+      : `<span>${wordLabel}</span><div class="circle ${selected ? "active" : ""}"></div>`
+    div.innerHTML = `
+      <div class="cat-left">
+        <span class="cat-icon">${categoryIcons[cat.name] || ""}</span>
+        <span>${cat.name}</span>
+      </div>
+      <div class="cat-right">${rightContent}</div>`
+    div.onclick = () => cat.custom ? openCustomWords() : toggleCategory(cat.name)
+    container.appendChild(div)
+  })
+}
+
+function toggleCategory(name) {
+  selectedCategories = selectedCategories.includes(name)
+    ? selectedCategories.filter(c => c !== name)
+    : [...selectedCategories, name]
+  renderCategories()
+}
+
+/* ── START GAME ── */
+function startGame() {
+  let err = document.getElementById("startError")
+  if (players.length < 3) {
+    err.classList.remove("hidden")
+    err.innerText = "Add at least 3 players to start."
+    return
+  }
+  if (selectedCategories.length === 0 && customWords.length === 0) {
+    err.classList.remove("hidden")
+    err.innerText = "Select at least one category (or add custom words)."
+    return
+  }
+  err.classList.add("hidden")
+
+  let wordPool = []
+  selectedCategories.forEach(name => {
+    let words = categoryWords[name]
+    if (words) words.forEach(w => wordPool.push({ word:w, category:name }))
+  })
+  customWords.forEach(w => wordPool.push({ word:w, category:"Custom" }))
+
+  let picked = wordPool[Math.floor(Math.random() * wordPool.length)]
+  secretWord = picked.word
+
+  let actualImpostors = randomImpostors
+    ? Math.max(1, Math.floor(Math.random() * (players.length - 1)) + 1)
+    : Math.min(impostorCount, players.length - 1)
+
+  let impostorIndices = new Set()
+  while (impostorIndices.size < actualImpostors) {
+    impostorIndices.add(Math.floor(Math.random() * players.length))
+  }
+
+  gameRoles = players.map((player, i) => ({
+    player,
+    isImpostor: impostorIndices.has(i),
+    word: picked.word,
+    category: picked.category
+  }))
+
+  revealIndex = 0
+  revealShown = false
+
+  showOnly("gameScreen")
+  showGameSubview("revealView")
+  setupRevealCard()
+}
+
+/* ── ROLE REVEAL ── */
+let _revealPressTimer     = null
+let _revealHolding        = false
+let _revealCurrent        = null
+let _revealReleaseHandler = null
+
+function _cleanupRevealListeners() {
+  if (_revealReleaseHandler) {
+    document.removeEventListener("mouseup",     _revealReleaseHandler)
+    document.removeEventListener("touchend",    _revealReleaseHandler)
+    document.removeEventListener("touchcancel", _revealReleaseHandler)
+    _revealReleaseHandler = null
+  }
+  clearTimeout(_revealPressTimer)
+}
+
+function setupRevealCard() {
+  _cleanupRevealListeners()
+  _revealHolding = false
+
+  let total   = gameRoles.length
+  let current = gameRoles[revealIndex]
+  _revealCurrent = current
+
+  document.getElementById("gameTitle").innerText = ""
+
+  let card = document.getElementById("revealCard")
+  card.style.borderColor = ""
+  card.style.background  = ""
+  card.classList.remove("pressing")
+
+  document.getElementById("revealPlayerName").innerText   = current.player
+  document.getElementById("revealPlayerName").style.color = "white"
+
+  document.getElementById("roleHiddenArea").classList.remove("hidden")
+  document.getElementById("roleShownArea").classList.add("hidden")
+
+  let roleWord = document.getElementById("roleWord")
+  if (current.isImpostor) {
+    roleWord.innerText      = "IMPOSTOR!"
+    roleWord.style.fontSize = "18px"
+    roleWord.style.color    = "#ff8888"
+  } else {
+    roleWord.innerText      = current.word
+    roleWord.style.fontSize = "32px"
+    roleWord.style.color    = "white"
+  }
+
+  let nextBtn = document.getElementById("revealNextBtn")
+  nextBtn.onclick = null
+  if (revealIndex < total - 1) {
+    nextBtn.innerText = "Next Player \u2192"
+    nextBtn.onclick   = revealNext
+  } else {
+    nextBtn.innerText = "Start Discussion \uD83D\uDDE3\uFE0F"
+    nextBtn.onclick   = startDiscussion
+  }
+
+  let newCard = card.cloneNode(true)
+  card.parentNode.replaceChild(newCard, card)
+
+  newCard.addEventListener("mousedown",  onPressStart)
+  newCard.addEventListener("touchstart", onPressStart, { passive: false })
+  newCard.addEventListener("contextmenu", function(e){ e.preventDefault() })
+
+  function onPressStart(e) {
+    if (e.button !== undefined && e.button !== 0) return
+    e.preventDefault()
+    clearTimeout(_revealPressTimer)
+    newCard.classList.add("pressing")
+
+    _revealPressTimer = setTimeout(function() {
+      _revealHolding = true
+      newCard.classList.remove("pressing")
+      document.getElementById("roleHiddenArea").classList.add("hidden")
+      document.getElementById("roleShownArea").classList.remove("hidden")
+      document.getElementById("revealPlayerName").style.color = current.isImpostor ? "#ff3b3b" : "#a78bfa"
+      newCard.style.borderColor = current.isImpostor ? "#ff3b3b" : "#a78bfa"
+      newCard.style.background  = current.isImpostor ? "rgba(40,0,0,0.95)" : "rgba(30,0,40,0.95)"
+    }, 350)
+
+    _revealReleaseHandler = function() {
+      clearTimeout(_revealPressTimer)
+      newCard.classList.remove("pressing")
+      if (_revealHolding) {
+        _revealHolding = false
+        document.getElementById("roleHiddenArea").classList.remove("hidden")
+        document.getElementById("roleShownArea").classList.add("hidden")
+        document.getElementById("revealPlayerName").style.color = "white"
+        newCard.style.borderColor = ""
+        newCard.style.background  = ""
+      }
+      _cleanupRevealListeners()
+    }
+    document.addEventListener("mouseup",     _revealReleaseHandler)
+    document.addEventListener("touchend",    _revealReleaseHandler, { passive: true })
+    document.addEventListener("touchcancel", _revealReleaseHandler, { passive: true })
+  }
+}
+
+function revealNext() {
+  _cleanupRevealListeners()
+  revealIndex++
+  setupRevealCard()
+}
+
+/* ── DISCUSSION ── */
+function startDiscussion() {
+  clearInterval(timerInterval)
+  document.getElementById("gameTitle").innerText = "Who Goes First?"
+  showGameSubview("mysteryWheelView")
+  setupMysteryWheel()
+}
+
+/* ── MYSTERY WHEEL ── */
+let wheelSpinning = false
+
+function setupMysteryWheel() {
+  const canvas     = document.getElementById("wheelCanvas")
+  const ctx        = canvas.getContext("2d")
+  const names      = players
+  const slices     = names.length
+  const sliceAngle = (2 * Math.PI) / slices
+
+  const palette = [
+    "#E74C3C","#27AE60","#2980B9","#F39C12","#8E44AD",
+    "#16A085","#D35400","#2C3E50","#C0392B","#1ABC9C",
+    "#F1C40F","#3498DB","#E91E63","#00BCD4","#FF5722",
+    "#9C27B0","#4CAF50","#FF9800","#03A9F4","#795548"
+  ]
+
+  function buildColors(n) {
+    const result = []
+    for (let i = 0; i < n; i++) {
+      let color = palette[i % palette.length]
+      if (i > 0 && color === result[i - 1]) color = palette[(i + 1) % palette.length]
+      result.push(color)
+    }
+    if (result.length > 2 && result[result.length-1] === result[0]) {
+      result[result.length-1] = palette[(result.length+3) % palette.length]
+    }
+    return result
+  }
+
+  const colors     = buildColors(slices)
+  let rotation     = 0
+  let isSpinning   = false
+  let audioCtx     = null
+
+  function getAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+    return audioCtx
+  }
+
+  function playTick(freq) {
+    try {
+      const ac  = getAudio()
+      const osc = ac.createOscillator()
+      const g   = ac.createGain()
+      osc.connect(g); g.connect(ac.destination)
+      osc.frequency.value = freq || 700
+      g.gain.setValueAtTime(0.12, ac.currentTime)
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.035)
+      osc.start(); osc.stop(ac.currentTime + 0.035)
+    } catch(e) {}
+  }
+
+  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4) }
+
+  function draw(rot) {
+    const W = canvas.width, H = canvas.height
+    ctx.clearRect(0, 0, W, H)
+    const cx = W / 2, cy = H / 2
+    const r  = Math.min(cx, cy) - 16
+
+    const outerGlow = ctx.createRadialGradient(cx, cy, r - 10, cx, cy, r + 20)
+    outerGlow.addColorStop(0,   "rgba(200,0,180,0)")
+    outerGlow.addColorStop(0.6, "rgba(200,0,180,0.15)")
+    outerGlow.addColorStop(1,   "rgba(200,0,180,0)")
+    ctx.beginPath()
+    ctx.arc(cx, cy, r + 18, 0, 2 * Math.PI)
+    ctx.fillStyle = outerGlow
+    ctx.fill()
+
+    names.forEach((name, i) => {
+      const s = rot + i * sliceAngle - Math.PI / 2
+      const e = s + sliceAngle
+      const m = s + sliceAngle / 2
+
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.arc(cx, cy, r, s, e)
+      ctx.closePath()
+      ctx.fillStyle = colors[i % colors.length]
+      ctx.fill()
+
+      ctx.save()
+      ctx.strokeStyle = "rgba(255,255,255,0.55)"
+      ctx.lineWidth   = 2
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(cx + r * Math.cos(s), cy + r * Math.sin(s))
+      ctx.stroke()
+      ctx.restore()
+
+      const lr = r * 0.62
+      const lx = cx + lr * Math.cos(m)
+      const ly = cy + lr * Math.sin(m)
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(m + Math.PI / 2)
+      ctx.textAlign    = "center"
+      ctx.textBaseline = "middle"
+      const fs = Math.max(11, Math.min(16, Math.floor(180 / slices)))
+      ctx.font = `bold ${fs}px Segoe UI, sans-serif`
+      const label = name.length > 10 ? name.slice(0,9) + "..." : name
+      ctx.strokeStyle = "rgba(0,0,0,0.85)"
+      ctx.lineWidth   = 4
+      ctx.lineJoin    = "round"
+      ctx.strokeText(label, 0, 0)
+      ctx.fillStyle = "white"
+      ctx.fillText(label, 0, 0)
+      ctx.restore()
+    })
+
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, 2 * Math.PI)
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"
+    ctx.lineWidth   = 5
+    ctx.stroke()
+
+    names.forEach((_, i) => {
+      const a  = rot + i * sliceAngle - Math.PI / 2
+      const dx = cx + r * Math.cos(a)
+      const dy = cy + r * Math.sin(a)
+      ctx.beginPath()
+      ctx.arc(dx, dy, 4, 0, 2 * Math.PI)
+      ctx.fillStyle   = "white"
+      ctx.shadowColor = "rgba(255,255,255,0.8)"
+      ctx.shadowBlur  = 6
+      ctx.fill()
+      ctx.shadowBlur  = 0
+    })
+
+    const innerShadow = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r)
+    innerShadow.addColorStop(0, "rgba(0,0,0,0)")
+    innerShadow.addColorStop(1, "rgba(0,0,0,0.2)")
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, 2 * Math.PI)
+    ctx.fillStyle = innerShadow
+    ctx.fill()
+
+    const hubG = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30)
+    hubG.addColorStop(0,   "#ffffff")
+    hubG.addColorStop(0.25,"#f0c0ff")
+    hubG.addColorStop(0.65,"#9b00cc")
+    hubG.addColorStop(1,   "#2a0030")
+    ctx.beginPath()
+    ctx.arc(cx, cy, 30, 0, 2 * Math.PI)
+    ctx.fillStyle   = hubG
+    ctx.shadowColor = "rgba(180,0,200,0.8)"
+    ctx.shadowBlur  = 18
+    ctx.fill()
+    ctx.shadowBlur  = 0
+    ctx.strokeStyle = "rgba(255,200,255,0.5)"
+    ctx.lineWidth   = 2.5
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(cx, cy, 6, 0, 2 * Math.PI)
+    ctx.fillStyle = "white"
+    ctx.fill()
+
+    const py = cy - r - 8
+    ctx.save()
+    ctx.shadowColor = "rgba(255,40,40,1)"
+    ctx.shadowBlur  = 22
+    ctx.beginPath()
+    ctx.moveTo(cx,      py + 24)
+    ctx.lineTo(cx - 14, py)
+    ctx.lineTo(cx + 14, py)
+    ctx.closePath()
+    const pG = ctx.createLinearGradient(cx, py, cx, py + 24)
+    pG.addColorStop(0,   "#ff1744")
+    pG.addColorStop(0.5, "#ff4757")
+    pG.addColorStop(1,   "#c0392b")
+    ctx.fillStyle = pG
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.beginPath()
+    ctx.moveTo(cx,     py + 14)
+    ctx.lineTo(cx - 5, py + 2)
+    ctx.lineTo(cx + 5, py + 2)
+    ctx.closePath()
+    ctx.fillStyle = "rgba(255,255,255,0.4)"
+    ctx.fill()
+    ctx.restore()
+  }
+
+  function spin() {
+    if (isSpinning) return
+    isSpinning    = true
+    wheelSpinning = true
+
+    document.querySelector(".wheel-wrap").style.cursor = "not-allowed"
+    document.getElementById("wheelResultText").innerText = ""
+    document.getElementById("continueDiscussionBtn").classList.add("hidden")
+
+    const winnerIndex   = Math.floor(Math.random() * slices)
+    const fullSpins     = (6 + Math.floor(Math.random() * 4)) * 2 * Math.PI
+    const targetRot     = fullSpins + (-(winnerIndex * sliceAngle + sliceAngle / 2))
+    const startRot      = rotation
+    const totalDelta    = fullSpins + ((targetRot % (2*Math.PI) - ((startRot % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI))
+    const duration      = 4000 + Math.random() * 1500
+    let   startTime     = null
+    let   lastTick      = rotation
+
+    function animate(ts) {
+      if (!startTime) startTime = ts
+      const progress = Math.min((ts - startTime) / duration, 1)
+      const eased    = easeOutQuart(progress)
+
+      rotation = startRot + totalDelta * eased
+      draw(rotation)
+
+      const ticks = Math.floor(rotation / sliceAngle)
+      if (ticks !== Math.floor(lastTick / sliceAngle)) {
+        playTick(800 - 400 * eased)
+        lastTick = rotation
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      } else {
+        rotation      = startRot + totalDelta
+        isSpinning    = false
+        wheelSpinning = false
+        document.querySelector(".wheel-wrap").style.cursor = "default"
+        draw(rotation)
+
+        let bd = 1, bc = 0
+        function bounce() {
+          if (bc >= 6) { showWheelResult(names[winnerIndex]); return }
+          rotation += bd * 0.015; bd *= -0.55; bc++
+          draw(rotation)
+          setTimeout(bounce, 55)
+        }
+        bounce()
+      }
+    }
+    requestAnimationFrame(animate)
+  }
+
+  draw(rotation)
+  document.getElementById("wheelResultText").innerText = ""
+  document.getElementById("continueDiscussionBtn").classList.add("hidden")
+
+  // Expose spin so the canvas click handler can call it
+  window._wheelSpin = spin
+}
+
+function triggerWheelSpin() {
+  if (window._wheelSpin) window._wheelSpin()
+}
+
+function showWheelResult(name) {
+  document.getElementById("wheelResultText").innerText = name + " goes first!"
+  document.getElementById("continueDiscussionBtn").classList.remove("hidden")
+  // Disable further taps on the wheel after result
+  window._wheelSpin = null
+}
+
+function continueToDiscussion() {
+  clearInterval(timerInterval)
+  document.getElementById("gameTitle").innerText = "Discussion"
+  showGameSubview("discussionView")
+  let timerWrap = document.getElementById("timerWrap")
+  if (selectedTimeLimit > 0) {
+    timerWrap.style.display = "flex"
+    startTimer(selectedTimeLimit)
+  } else {
+    timerWrap.style.display = "none"
+  }
+}
+
+function startTimer(seconds) {
+  let remaining = seconds
+  let total     = seconds
+  let arc       = document.getElementById("timerArc")
+  const circ    = 439.8
+  clearInterval(timerInterval)
+  function tick() {
+    document.getElementById("timerDisplay").innerText = remaining
+    arc.style.strokeDashoffset = circ * (1 - remaining / total)
+    if (remaining <= 0) { clearInterval(timerInterval); arc.style.stroke = "#ff3b3b" }
+    remaining--
+  }
+  tick()
+  timerInterval = setInterval(tick, 1000)
+}
+
+/* ── IMPOSTOR REVEAL ── */
+function revealImpostor() {
+  clearInterval(timerInterval)
+  document.getElementById("gameTitle").innerText = "The Impostor!"
+  showGameSubview("impostorRevealView")
+  let impostors = gameRoles.filter(r => r.isImpostor)
+  document.getElementById("impostorNames").innerText = impostors.map(r => r.player).join(" & ")
+  document.getElementById("revealedWord").innerText  = secretWord
+}
+
+/* ── SCORING ── */
+function awardPoints(winner) {
+  if (winner === "impostor") {
+    gameRoles.filter(r => r.isImpostor).forEach(r => {
+      scores[r.player] = (scores[r.player] || 0) + 200
+    })
+  } else {
+    gameRoles.filter(r => !r.isImpostor).forEach(r => {
+      scores[r.player] = (scores[r.player] || 0) + 100
+    })
+  }
+  showScoreboard()
+}
+
+function showScoreboard() {
+  document.getElementById("gameTitle").innerText = "Scoreboard"
+  showGameSubview("scoreboardView")
+  let sorted = [...players].sort((a,b) => (scores[b]||0) - (scores[a]||0))
+  let list   = document.getElementById("scoreboardList")
+  list.innerHTML = ""
+  sorted.forEach((player, i) => {
+    let pts   = scores[player] || 0
+    let rank  = ["🥇","🥈","🥉"][i] || (i+1)+"."
+    let isImp = gameRoles.find(r => r.player === player && r.isImpostor)
+    let div   = document.createElement("div")
+    div.className = "scoreboard-row"
+    div.innerHTML = `
+      <span class="sb-rank">${rank}</span>
+      <span class="sb-name">${player}${isImp ? ' <span class="sb-imp-tag">Impostor</span>' : ""}</span>
+      <span class="sb-pts">${pts} pts</span>`
+    list.appendChild(div)
+  })
+}
+
+/* ── PLAY AGAIN / END ── */
+function playAgain() {
+  revealIndex = 0
+  revealShown = false
+  gameRoles   = []
+  startGame()
+}
+
+function endGame() {
+  clearInterval(timerInterval)
+  scores = {}
+  players.forEach(p => { scores[p] = 0 })
+  goHome()
+}
+
+</script>
+</body>
+</html>
